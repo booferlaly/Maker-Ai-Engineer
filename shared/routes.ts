@@ -2,6 +2,18 @@
 import { z } from 'zod';
 import { insertUserSchema, insertGoalSchema, insertAuditLogSchema, users, goals, auditLogs } from './schema';
 
+export function buildUrl(path: string, params?: Record<string, string | number>): string {
+  let url = path;
+  if (params) {
+    Object.entries(params).forEach(([key, value]) => {
+      if (url.includes(`:${key}`)) {
+        url = url.replace(`:${key}`, String(value));
+      }
+    });
+  }
+  return url;
+}
+
 export const api = {
   settings: {
     get: {
@@ -56,6 +68,39 @@ export const api = {
       path: '/api/audit' as const,
       responses: {
         200: z.array(z.custom<typeof auditLogs.$inferSelect>()),
+      },
+    },
+  },
+  agents: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/agents' as const,
+      responses: {
+        200: z.array(z.object({
+          id: z.string(),
+          name: z.string(),
+          description: z.string().optional(),
+          platform: z.enum(['relevance', 'mindpal']),
+          status: z.string().optional(),
+          tools: z.array(z.string()).optional(),
+          createdAt: z.string().optional(),
+        })),
+      },
+    },
+    trigger: {
+      method: 'POST' as const,
+      path: '/api/agents/trigger' as const,
+      input: z.object({
+        agentId: z.string(),
+        message: z.string(),
+        platform: z.enum(['relevance', 'mindpal']),
+      }),
+      responses: {
+        200: z.object({
+          conversationId: z.string().optional(),
+          response: z.string().optional(),
+          status: z.string(),
+        }),
       },
     },
   },

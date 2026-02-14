@@ -1,5 +1,5 @@
 import { Layout } from "@/components/layout";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui-card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { useGoals, useAuditLogs, useSettings } from "@/hooks/use-maker";
 import { 
   ArrowRight, 
@@ -58,7 +58,7 @@ export default function Dashboard() {
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <Link href="/workforce" className="block group">
-          <Card hoverEffect className="h-full border-primary/20 bg-primary/5">
+          <Card className="h-full border-primary/20 bg-primary/5">
             <CardHeader>
               <CardTitle className="flex items-center gap-3">
                 <div className="p-2 bg-primary/10 rounded-lg text-primary">
@@ -79,7 +79,7 @@ export default function Dashboard() {
         </Link>
 
         <Link href="/auditor" className="block group">
-          <Card hoverEffect className="h-full">
+          <Card className="h-full">
             <CardHeader>
               <CardTitle className="flex items-center gap-3">
                 <div className="p-2 bg-purple-500/10 rounded-lg text-purple-500">
@@ -100,7 +100,7 @@ export default function Dashboard() {
         </Link>
 
         <Link href="/settings" className="block group">
-          <Card hoverEffect className="h-full">
+          <Card className="h-full">
             <CardHeader>
               <CardTitle className="flex items-center gap-3">
                 <div className="p-2 bg-blue-500/10 rounded-lg text-blue-500">

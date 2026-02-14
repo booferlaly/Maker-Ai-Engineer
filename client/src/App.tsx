@@ -8,11 +8,13 @@ import Dashboard from "@/pages/dashboard";
 import SettingsPage from "@/pages/settings";
 import AuditorPage from "@/pages/auditor";
 import WorkforcePage from "@/pages/workforce";
+import AgentsPage from "@/pages/agents";
 
 function Router() {
   return (
     <Switch>
       <Route path="/" component={Dashboard} />
+      <Route path="/agents" component={AgentsPage} />
       <Route path="/settings" component={SettingsPage} />
       <Route path="/auditor" component={AuditorPage} />
       <Route path="/workforce" component={WorkforcePage} />

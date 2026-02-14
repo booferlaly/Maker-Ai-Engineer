@@ -1,5 +1,5 @@
 import { Layout } from "@/components/layout";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui-card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAnalyzeGoal } from "@/hooks/use-maker";
 import { useForm } from "react-hook-form";
 import { Loader2, Sparkles, Bot, Code, ArrowRight } from "lucide-react";

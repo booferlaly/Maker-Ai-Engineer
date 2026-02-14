@@ -1,5 +1,5 @@
 import { Layout } from "@/components/layout";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui-card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { useAuditAgent } from "@/hooks/use-maker";
 import { useForm } from "react-hook-form";
 import { useState } from "react";

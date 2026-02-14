@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { api, buildUrl } from "@shared/routes"; // Assuming this is where api is exported
+import { apiRequest } from "@/lib/queryClient";
+import { api, buildUrl } from "@shared/routes";
 import type { 
   InsertUser, 
   InsertGoal, 
@@ -101,6 +102,37 @@ export function useAuditAgent() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/audit'] });
+    },
+  });
+}
+
+// --- Agents Hooks ---
+
+export type PlatformAgent = {
+  id: string;
+  name: string;
+  description?: string;
+  platform: 'relevance' | 'mindpal';
+  status?: string;
+  tools?: string[];
+  createdAt?: string;
+};
+
+export function useAgents() {
+  return useQuery<PlatformAgent[]>({
+    queryKey: ['/api/agents'],
+  });
+}
+
+export function useTriggerAgent() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (data: { agentId: string; message: string; platform: 'relevance' | 'mindpal' }) => {
+      const res = await apiRequest('POST', '/api/agents/trigger', data);
+      return await res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/agents'] });
     },
   });
 }

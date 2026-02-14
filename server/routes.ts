@@ -153,6 +153,159 @@ export async function registerRoutes(
     }
   });
 
+  // --- Agents Routes (fetch from Relevance.ai & Mindpal) ---
+  app.get(api.agents.list.path, async (req, res) => {
+    try {
+      const user = await storage.getUser();
+      const allAgents: any[] = [];
+
+      // Fetch Relevance.ai agents
+      if (user?.relevanceApiKey && user?.relevanceRegion && user?.relevanceProjectId) {
+        try {
+          const relevanceUrl = `https://api-${user.relevanceRegion}.stack.tryrelevance.com/latest/agents/list`;
+          const authToken = `${user.relevanceProjectId}:${user.relevanceApiKey}`;
+          const rlResp = await fetch(relevanceUrl, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': authToken,
+            },
+            body: JSON.stringify({}),
+          });
+
+          if (rlResp.ok) {
+            const rlData = await rlResp.json();
+            const agents = rlData.results || rlData || [];
+            for (const agent of (Array.isArray(agents) ? agents : [])) {
+              allAgents.push({
+                id: agent.agent_id || agent.id || 'unknown',
+                name: agent.name || agent.title || 'Unnamed Agent',
+                description: agent.description || agent.system_prompt?.substring(0, 120) || '',
+                platform: 'relevance' as const,
+                status: agent.status || 'active',
+                tools: agent.tools?.map((t: any) => t.name || t.title || t) || [],
+                createdAt: agent.created_at || agent.createdAt || '',
+              });
+            }
+          } else {
+            console.error('Relevance API error:', rlResp.status, await rlResp.text());
+          }
+        } catch (err) {
+          console.error('Failed to fetch Relevance agents:', err);
+        }
+      }
+
+      // Fetch Mindpal agents/workflows
+      if (user?.mindpalApiKey) {
+        try {
+          const mpResp = await fetch('https://api.mindpal.space/v1/workflows', {
+            headers: {
+              'Authorization': `Bearer ${user.mindpalApiKey}`,
+              'Content-Type': 'application/json',
+            },
+          });
+
+          if (mpResp.ok) {
+            const mpData = await mpResp.json();
+            const workflows = mpData.data || mpData.results || mpData || [];
+            for (const wf of (Array.isArray(workflows) ? workflows : [])) {
+              allAgents.push({
+                id: wf.id || wf._id || 'unknown',
+                name: wf.name || wf.title || 'Unnamed Workflow',
+                description: wf.description || '',
+                platform: 'mindpal' as const,
+                status: wf.status || 'active',
+                tools: wf.tools?.map((t: any) => t.name || t) || [],
+                createdAt: wf.created_at || wf.createdAt || '',
+              });
+            }
+          } else {
+            console.error('Mindpal API error:', mpResp.status);
+          }
+        } catch (err) {
+          console.error('Failed to fetch Mindpal workflows:', err);
+        }
+      }
+
+      res.json(allAgents);
+    } catch (err) {
+      console.error('Failed to list agents:', err);
+      res.status(500).json({ message: 'Failed to fetch agents' });
+    }
+  });
+
+  // Trigger an agent
+  app.post(api.agents.trigger.path, async (req, res) => {
+    try {
+      const parsed = api.agents.trigger.input.parse(req.body);
+      const { agentId, message, platform } = parsed;
+      const user = await storage.getUser();
+
+      if (platform === 'relevance') {
+        if (!user?.relevanceApiKey || !user?.relevanceRegion || !user?.relevanceProjectId) {
+          return res.status(400).json({ status: 'error', response: 'Relevance.ai credentials not configured' });
+        }
+        const authToken = `${user.relevanceProjectId}:${user.relevanceApiKey}`;
+        const triggerUrl = `https://api-${user.relevanceRegion}.stack.tryrelevance.com/latest/agents/trigger`;
+        const triggerResp = await fetch(triggerUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': authToken,
+          },
+          body: JSON.stringify({
+            message: { role: 'user', content: message },
+            agent_id: agentId,
+          }),
+        });
+
+        if (triggerResp.ok) {
+          const data = await triggerResp.json();
+          return res.json({
+            conversationId: data.conversation_id || data.job_info?.job_id,
+            response: data.answer || data.output || JSON.stringify(data),
+            status: 'triggered',
+          });
+        } else {
+          const errText = await triggerResp.text();
+          return res.status(triggerResp.status).json({ status: 'error', response: errText });
+        }
+      }
+
+      if (platform === 'mindpal') {
+        if (!user?.mindpalApiKey) {
+          return res.status(400).json({ status: 'error', response: 'Mindpal credentials not configured' });
+        }
+        // Mindpal uses workflow triggers
+        const triggerResp = await fetch(`https://api.mindpal.space/v1/workflows/${agentId}/run`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${user.mindpalApiKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ input: message }),
+        });
+
+        if (triggerResp.ok) {
+          const data = await triggerResp.json();
+          return res.json({
+            conversationId: data.run_id || data.id,
+            response: data.output || JSON.stringify(data),
+            status: 'triggered',
+          });
+        } else {
+          const errText = await triggerResp.text();
+          return res.status(triggerResp.status).json({ status: 'error', response: errText });
+        }
+      }
+
+      return res.status(400).json({ status: 'error', response: 'Unknown platform' });
+    } catch (err) {
+      console.error('Agent trigger failed:', err);
+      res.status(500).json({ status: 'error', response: 'Failed to trigger agent' });
+    }
+  });
+
   // Seed data
   await seedDatabase();
 

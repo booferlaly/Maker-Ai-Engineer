@@ -84,6 +84,7 @@ const Sidebar = ({ isOpen, setIsOpen }: SidebarProps) => {
 
           <nav className="flex-1 p-4 space-y-2 overflow-y-auto">
             <NavLink href="/" icon={LayoutDashboard} onClick={() => setIsOpen(false)}>Dashboard</NavLink>
+            <NavLink href="/agents" icon={Bot} onClick={() => setIsOpen(false)}>My Agents</NavLink>
             <NavLink href="/workforce" icon={Hammer} onClick={() => setIsOpen(false)}>Workforce</NavLink>
             <NavLink href="/auditor" icon={Bot} onClick={() => setIsOpen(false)}>Agent Auditor</NavLink>
             <NavLink href="/settings" icon={Settings} onClick={() => setIsOpen(false)}>Settings</NavLink>
