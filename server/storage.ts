@@ -1,7 +1,7 @@
 
 import { db } from "./db";
-import { users, goals, auditLogs, type User, type InsertUser, type Goal, type InsertGoal, type AuditLog, type InsertAuditLog } from "@shared/schema";
-import { eq } from "drizzle-orm";
+import { users, goals, auditLogs, knowledgeEntries, type User, type InsertUser, type Goal, type InsertGoal, type AuditLog, type InsertAuditLog, type KnowledgeEntry, type InsertKnowledgeEntry } from "@shared/schema";
+import { eq, desc } from "drizzle-orm";
 
 export interface IStorage {
   // User/Settings
@@ -16,6 +16,12 @@ export interface IStorage {
   // Audits
   createAuditLog(log: InsertAuditLog): Promise<AuditLog>;
   getAuditLogs(): Promise<AuditLog[]>;
+
+  // Knowledge
+  getKnowledgeEntries(): Promise<KnowledgeEntry[]>;
+  createKnowledgeEntry(entry: InsertKnowledgeEntry): Promise<KnowledgeEntry>;
+  updateKnowledgeEntry(id: number, entry: Partial<InsertKnowledgeEntry>): Promise<KnowledgeEntry>;
+  deleteKnowledgeEntry(id: number): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -57,6 +63,24 @@ export class DatabaseStorage implements IStorage {
 
   async getAuditLogs(): Promise<AuditLog[]> {
     return db.select().from(auditLogs).orderBy(auditLogs.createdAt);
+  }
+
+  async getKnowledgeEntries(): Promise<KnowledgeEntry[]> {
+    return db.select().from(knowledgeEntries).orderBy(desc(knowledgeEntries.createdAt));
+  }
+
+  async createKnowledgeEntry(entry: InsertKnowledgeEntry): Promise<KnowledgeEntry> {
+    const [created] = await db.insert(knowledgeEntries).values(entry).returning();
+    return created;
+  }
+
+  async updateKnowledgeEntry(id: number, updates: Partial<InsertKnowledgeEntry>): Promise<KnowledgeEntry> {
+    const [updated] = await db.update(knowledgeEntries).set(updates).where(eq(knowledgeEntries.id, id)).returning();
+    return updated;
+  }
+
+  async deleteKnowledgeEntry(id: number): Promise<void> {
+    await db.delete(knowledgeEntries).where(eq(knowledgeEntries.id, id));
   }
 }
 
