@@ -1,6 +1,6 @@
 
 import { z } from 'zod';
-import { insertUserSchema, insertGoalSchema, insertAuditLogSchema, users, goals, auditLogs } from './schema';
+import { insertUserSchema, insertGoalSchema, insertAuditLogSchema, insertKnowledgeEntrySchema, users, goals, auditLogs, knowledgeEntries } from './schema';
 
 export function buildUrl(path: string, params?: Record<string, string | number>): string {
   let url = path;
@@ -103,6 +103,38 @@ export const api = {
         })),
         generatedAt: z.string(),
       }),
+    },
+  },
+  knowledge: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/knowledge' as const,
+      responses: {
+        200: z.array(z.custom<typeof knowledgeEntries.$inferSelect>()),
+      },
+    },
+    create: {
+      method: 'POST' as const,
+      path: '/api/knowledge' as const,
+      input: insertKnowledgeEntrySchema,
+      responses: {
+        200: z.custom<typeof knowledgeEntries.$inferSelect>(),
+      },
+    },
+    update: {
+      method: 'PATCH' as const,
+      path: '/api/knowledge/:id' as const,
+      input: insertKnowledgeEntrySchema.partial(),
+      responses: {
+        200: z.custom<typeof knowledgeEntries.$inferSelect>(),
+      },
+    },
+    delete: {
+      method: 'DELETE' as const,
+      path: '/api/knowledge/:id' as const,
+      responses: {
+        200: z.object({ success: z.boolean() }),
+      },
     },
   },
   agents: {

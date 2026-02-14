@@ -6,7 +6,8 @@ import {
   Bot, 
   Hammer, 
   Menu,
-  X
+  X,
+  Brain
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { cn } from '@/lib/utils';
@@ -87,6 +88,7 @@ const Sidebar = ({ isOpen, setIsOpen }: SidebarProps) => {
             <NavLink href="/agents" icon={Bot} onClick={() => setIsOpen(false)}>My Agents</NavLink>
             <NavLink href="/workforce" icon={Hammer} onClick={() => setIsOpen(false)}>Workforce</NavLink>
             <NavLink href="/auditor" icon={Bot} onClick={() => setIsOpen(false)}>Agent Auditor</NavLink>
+            <NavLink href="/knowledge" icon={Brain} onClick={() => setIsOpen(false)}>Knowledge</NavLink>
             <NavLink href="/settings" icon={Settings} onClick={() => setIsOpen(false)}>Settings</NavLink>
           </nav>
 

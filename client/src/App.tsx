@@ -9,6 +9,7 @@ import SettingsPage from "@/pages/settings";
 import AuditorPage from "@/pages/auditor";
 import WorkforcePage from "@/pages/workforce";
 import AgentsPage from "@/pages/agents";
+import KnowledgePage from "@/pages/knowledge";
 
 function Router() {
   return (
@@ -18,6 +19,7 @@ function Router() {
       <Route path="/settings" component={SettingsPage} />
       <Route path="/auditor" component={AuditorPage} />
       <Route path="/workforce" component={WorkforcePage} />
+      <Route path="/knowledge" component={KnowledgePage} />
       <Route component={NotFound} />
     </Switch>
   );

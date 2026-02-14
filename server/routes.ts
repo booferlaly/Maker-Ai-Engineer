@@ -294,6 +294,50 @@ Return JSON:
     }
   });
 
+  // --- Knowledge Routes ---
+  app.get(api.knowledge.list.path, async (req, res) => {
+    const entries = await storage.getKnowledgeEntries();
+    res.json(entries);
+  });
+
+  app.post(api.knowledge.create.path, async (req, res) => {
+    try {
+      const input = api.knowledge.create.input.parse(req.body);
+      const entry = await storage.createKnowledgeEntry(input);
+      res.json(entry);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors });
+      }
+      throw err;
+    }
+  });
+
+  app.patch('/api/knowledge/:id', async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const input = api.knowledge.update.input.parse(req.body);
+      const entry = await storage.updateKnowledgeEntry(id, input);
+      res.json(entry);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors });
+      }
+      throw err;
+    }
+  });
+
+  app.delete('/api/knowledge/:id', async (req, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      await storage.deleteKnowledgeEntry(id);
+      res.json({ success: true });
+    } catch (err) {
+      console.error('Failed to delete knowledge entry:', err);
+      res.status(500).json({ message: 'Failed to delete entry' });
+    }
+  });
+
   // --- Agents Routes (fetch from Relevance.ai & Mindpal) ---
   app.get(api.agents.list.path, async (req, res) => {
     try {
