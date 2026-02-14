@@ -71,6 +71,40 @@ export const api = {
       },
     },
   },
+  quickFix: {
+    method: 'POST' as const,
+    path: '/api/audit/quick-fix' as const,
+    input: z.object({
+      agentId: z.string(),
+      platform: z.enum(['relevance', 'mindpal']),
+      issue: z.string(),
+      auditLogId: z.number(),
+    }),
+    responses: {
+      200: z.object({
+        fix: z.string(),
+        applied: z.boolean(),
+        details: z.string().optional(),
+      }),
+    },
+  },
+  recommendations: {
+    method: 'GET' as const,
+    path: '/api/recommendations' as const,
+    responses: {
+      200: z.object({
+        recommendations: z.array(z.object({
+          id: z.string(),
+          title: z.string(),
+          description: z.string(),
+          priority: z.enum(['high', 'medium', 'low']),
+          category: z.enum(['optimization', 'new_agent', 'fix', 'workflow']),
+          actionLabel: z.string().optional(),
+        })),
+        generatedAt: z.string(),
+      }),
+    },
+  },
   agents: {
     list: {
       method: 'GET' as const,

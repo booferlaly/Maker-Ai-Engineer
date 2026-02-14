@@ -153,6 +153,147 @@ export async function registerRoutes(
     }
   });
 
+  // --- Quick Fix Route ---
+  app.post(api.quickFix.path, async (req, res) => {
+    try {
+      const parsed = api.quickFix.input.parse(req.body);
+      const { agentId, platform, issue, auditLogId } = parsed;
+
+      const user = await storage.getUser();
+
+      const prompt = `You are "Maker", an expert AI Automation Engineer specializing in ${platform} platform agents.
+
+An audit found this issue with agent "${agentId}":
+"${issue}"
+
+Generate a specific, actionable fix for this issue. Include:
+1. What exactly needs to change
+2. Step-by-step instructions to apply the fix
+3. Any configuration changes or tool updates needed
+
+If this is a ${platform === 'relevance' ? 'Relevance.ai' : 'Mindpal'} agent, tailor the fix to that platform's capabilities.
+
+Return JSON:
+{
+  "fix": "A clear summary of the fix in 1-2 sentences",
+  "details": "Detailed step-by-step instructions in markdown format to apply this fix"
+}`;
+
+      const completion = await openai.chat.completions.create({
+        model: "gpt-4.1-mini",
+        messages: [{ role: "user", content: prompt }],
+        response_format: { type: "json_object" },
+      });
+
+      const result = JSON.parse(completion.choices[0].message.content || "{}");
+
+      res.json({
+        fix: result.fix || "Fix generated",
+        applied: false,
+        details: result.details || "No detailed steps available.",
+      });
+    } catch (err) {
+      console.error("Quick fix failed:", err);
+      res.status(500).json({ message: "Failed to generate fix" });
+    }
+  });
+
+  // --- Recommendations Route ---
+  app.get(api.recommendations.path, async (req, res) => {
+    try {
+      const user = await storage.getUser();
+      const goalsData = await storage.getGoals();
+      const auditsData = await storage.getAuditLogs();
+
+      let agentSummary = "No agents currently connected.";
+      const allAgents: any[] = [];
+
+      if (user?.relevanceApiKey && user?.relevanceRegion && user?.relevanceProjectId) {
+        try {
+          const relevanceUrl = `https://api-${user.relevanceRegion}.stack.tryrelevance.com/latest/agents/list`;
+          const authToken = `${user.relevanceProjectId}:${user.relevanceApiKey}`;
+          const rlResp = await fetch(relevanceUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': authToken },
+            body: JSON.stringify({}),
+          });
+          if (rlResp.ok) {
+            const rlData = await rlResp.json();
+            const agents = rlData.results || rlData || [];
+            for (const agent of (Array.isArray(agents) ? agents : [])) {
+              allAgents.push({
+                id: agent.agent_id || agent.id,
+                name: agent.name || agent.title || 'Unnamed',
+                platform: 'relevance',
+                tools: agent.tools?.map((t: any) => t.name || t.title || t) || [],
+              });
+            }
+          }
+        } catch (err) { /* ignore fetch errors for recommendations */ }
+      }
+
+      if (allAgents.length > 0) {
+        agentSummary = allAgents.map(a => `- ${a.name} (${a.platform}): tools=[${a.tools.join(', ')}]`).join('\n');
+      }
+
+      const goalsSummary = goalsData.length > 0
+        ? goalsData.map(g => `- "${g.description}" (status: ${g.status})`).join('\n')
+        : "No goals defined yet.";
+
+      const auditSummary = auditsData.length > 0
+        ? auditsData.slice(0, 5).map(a => `- Agent ${a.agentId} (${a.platform}): ${Array.isArray(a.issues) ? a.issues.length : 0} issues`).join('\n')
+        : "No audits performed yet.";
+
+      const prompt = `You are "Maker", an expert AI Automation Engineer analyzing a user's AI workforce.
+
+PRIMARY DIRECTIVE / GOALS:
+${goalsSummary}
+
+CURRENT AGENTS:
+${agentSummary}
+
+RECENT AUDITS:
+${auditSummary}
+
+Based on the user's primary directives (goals) and their current agent workforce, identify 3-5 concrete opportunities to improve their AI automation. Consider:
+- Gaps between their goals and current agent capabilities
+- Missing agents or tools that would help achieve their objectives
+- Optimizations to existing agents
+- New workflows that could be automated
+- Issues found in audits that should be addressed
+
+Return JSON:
+{
+  "recommendations": [
+    {
+      "id": "rec_1",
+      "title": "Short actionable title",
+      "description": "2-3 sentence description of the opportunity and why it matters",
+      "priority": "high|medium|low",
+      "category": "optimization|new_agent|fix|workflow",
+      "actionLabel": "Button label for taking action (e.g. 'Build Agent', 'Run Audit', 'Configure Tool')"
+    }
+  ]
+}`;
+
+      const completion = await openai.chat.completions.create({
+        model: "gpt-4.1-mini",
+        messages: [{ role: "user", content: prompt }],
+        response_format: { type: "json_object" },
+      });
+
+      const result = JSON.parse(completion.choices[0].message.content || '{"recommendations":[]}');
+
+      res.json({
+        recommendations: result.recommendations || [],
+        generatedAt: new Date().toISOString(),
+      });
+    } catch (err) {
+      console.error("Recommendations failed:", err);
+      res.status(500).json({ message: "Failed to generate recommendations" });
+    }
+  });
+
   // --- Agents Routes (fetch from Relevance.ai & Mindpal) ---
   app.get(api.agents.list.path, async (req, res) => {
     try {

@@ -136,3 +136,43 @@ export function useTriggerAgent() {
     },
   });
 }
+
+// --- Quick Fix Hook ---
+
+export type QuickFixResult = {
+  fix: string;
+  applied: boolean;
+  details?: string;
+};
+
+export function useQuickFix() {
+  return useMutation({
+    mutationFn: async (data: { agentId: string; platform: 'relevance' | 'mindpal'; issue: string; auditLogId: number }) => {
+      const res = await apiRequest('POST', '/api/audit/quick-fix', data);
+      return await res.json() as QuickFixResult;
+    },
+  });
+}
+
+// --- Recommendations Hook ---
+
+export type Recommendation = {
+  id: string;
+  title: string;
+  description: string;
+  priority: 'high' | 'medium' | 'low';
+  category: 'optimization' | 'new_agent' | 'fix' | 'workflow';
+  actionLabel?: string;
+};
+
+export type RecommendationsResponse = {
+  recommendations: Recommendation[];
+  generatedAt: string;
+};
+
+export function useRecommendations() {
+  return useQuery<RecommendationsResponse>({
+    queryKey: ['/api/recommendations'],
+    staleTime: 5 * 60 * 1000,
+  });
+}
