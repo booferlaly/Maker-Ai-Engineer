@@ -4,13 +4,18 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
+import Dashboard from "@/pages/dashboard";
+import SettingsPage from "@/pages/settings";
+import AuditorPage from "@/pages/auditor";
+import WorkforcePage from "@/pages/workforce";
 
 function Router() {
   return (
     <Switch>
-      {/* Add pages below */}
-      {/* <Route path="/" component={Home}/> */}
-      {/* Fallback to 404 */}
+      <Route path="/" component={Dashboard} />
+      <Route path="/settings" component={SettingsPage} />
+      <Route path="/auditor" component={AuditorPage} />
+      <Route path="/workforce" component={WorkforcePage} />
       <Route component={NotFound} />
     </Switch>
   );
