@@ -13,6 +13,18 @@ const openai = new OpenAI({
   baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
 });
 
+async function getKnowledgeContext(): Promise<string> {
+  const entries = await storage.getKnowledgeEntries();
+  if (entries.length === 0) return "";
+  let sections = "";
+  for (const e of entries) {
+    const entryText = `[${e.category.toUpperCase()}] ${e.title}:\n${e.content.slice(0, 500)}\n\n`;
+    if (sections.length + entryText.length > 3000) break;
+    sections += entryText;
+  }
+  return `\n\nUSER'S BUSINESS CONTEXT (use this to personalize your response):\n${sections}`;
+}
+
 export async function registerRoutes(
   httpServer: Server,
   app: Express
@@ -50,7 +62,7 @@ export async function registerRoutes(
 
   app.post(api.goals.analyze.path, async (req, res) => {
     try {
-      const { description } = req.body;
+      const { description } = api.goals.analyze.input.parse(req.body);
       
       // 1. Create the goal record first
       let goal = await storage.createGoal({
@@ -59,9 +71,10 @@ export async function registerRoutes(
       });
 
       // 2. Use OpenAI to analyze the goal
+      const knowledgeCtx = await getKnowledgeContext();
       const prompt = `
         You are "Maker", an expert AI Automation Engineer specializing in Relevance.ai and Mindpal.
-        The user wants to achieve this goal: "${description}".
+        The user wants to achieve this goal: "${description}".${knowledgeCtx}
         
         Analyze this goal and recommend a set of AI agents to build this workforce.
         For each agent, specify:
@@ -110,14 +123,15 @@ export async function registerRoutes(
 
   app.post(api.audit.agent.path, async (req, res) => {
     try {
-      const { agentId, platform, configuration } = req.body;
+      const { agentId, platform, configuration } = api.audit.agent.input.parse(req.body);
       
       // Ideally, we'd fetch the config from the platform API here using the user's stored credentials.
       // For this MVP, we'll simulate the audit or use the provided configuration if passed.
       
+      const knowledgeCtx = await getKnowledgeContext();
       const prompt = `
         You are "Maker", an expert AI Automation Engineer.
-        Audit this ${platform} agent (ID: ${agentId}).
+        Audit this ${platform} agent (ID: ${agentId}).${knowledgeCtx}
         
         Configuration provided: ${JSON.stringify(configuration || "No config provided, assume generic standard agent structure")}
         
@@ -161,7 +175,8 @@ export async function registerRoutes(
 
       const user = await storage.getUser();
 
-      const prompt = `You are "Maker", an expert AI Automation Engineer specializing in ${platform} platform agents.
+      const knowledgeCtx = await getKnowledgeContext();
+      const prompt = `You are "Maker", an expert AI Automation Engineer specializing in ${platform} platform agents.${knowledgeCtx}
 
 An audit found this issue with agent "${agentId}":
 "${issue}"
@@ -244,7 +259,8 @@ Return JSON:
         ? auditsData.slice(0, 5).map(a => `- Agent ${a.agentId} (${a.platform}): ${Array.isArray(a.issues) ? a.issues.length : 0} issues`).join('\n')
         : "No audits performed yet.";
 
-      const prompt = `You are "Maker", an expert AI Automation Engineer analyzing a user's AI workforce.
+      const knowledgeCtx = await getKnowledgeContext();
+      const prompt = `You are "Maker", an expert AI Automation Engineer analyzing a user's AI workforce.${knowledgeCtx}
 
 PRIMARY DIRECTIVE / GOALS:
 ${goalsSummary}

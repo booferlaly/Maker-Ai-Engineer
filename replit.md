@@ -4,10 +4,11 @@
 
 Maker is a full-stack web application for managing, auditing, and optimizing AI agent workforces. It provides a dark, technical "engineer" aesthetic interface where users can:
 
-- **Dashboard**: View an overview of goals, audit logs, and platform configuration status
+- **Dashboard**: View an overview of goals, audit logs, AI-powered recommendations, and platform configuration status
 - **Workforce Builder**: Describe business goals and get AI-powered analysis with recommended agent configurations
-- **Agent Auditor**: Diagnose, fix, and optimize AI agents by running audits against them
+- **Agent Auditor**: Diagnose, fix, and optimize AI agents by running audits against them; Quick Fix generates AI-powered fixes for specific issues
 - **Agents Page**: Browse, filter, and trigger AI agents from connected platforms (Relevance AI, MindPal)
+- **Knowledge Base**: Store business context (brand, audience, goals, etc.) that Maker uses to personalize all AI features
 - **Settings**: Configure API keys for external AI agent platforms
 
 The app follows a single-user MVP/demo model — there's no multi-user authentication system; it assumes one user per deployment.
@@ -65,7 +66,8 @@ Path aliases configured in both TypeScript and Vite:
 1. **`users`** — Single-user settings: Relevance AI credentials, MindPal API key
 2. **`goals`** — Business goals with AI analysis results and recommended agents (JSONB)
 3. **`audit_logs`** — Agent audit results with issues (JSONB) and recommendations
-4. **`conversations`** — Chat conversation threads (from Replit integration)
+4. **`knowledge_entries`** — Persistent business context (title, content, category) injected into all AI prompts
+5. **`conversations`** — Chat conversation threads (from Replit integration)
 5. **`messages`** — Individual chat messages linked to conversations
 
 ### Replit AI Integrations
