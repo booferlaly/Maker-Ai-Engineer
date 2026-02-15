@@ -310,6 +310,95 @@ Return JSON:
     }
   });
 
+  // --- Implementation Plan Route ---
+  app.post(api.implementationPlan.path, async (req, res) => {
+    try {
+      const { goalId, description, analysis, recommendedAgents } = api.implementationPlan.input.parse(req.body);
+
+      const knowledgeCtx = await getKnowledgeContext();
+      const agentList = Array.isArray(recommendedAgents)
+        ? recommendedAgents.map((a: any) => `- ${a.name} (${a.role || 'General'}): tools=[${(a.tools || []).join(', ')}], platform=${a.platform || 'TBD'}`).join('\n')
+        : 'No agents specified';
+
+      const prompt = `You are "Maker", an expert AI Automation Engineer specializing in building and configuring AI agent workforces on platforms like Relevance.ai and Mindpal.${knowledgeCtx}
+
+The user has this goal: "${description}"
+
+AI analysis summary: "${analysis}"
+
+Recommended agents:
+${agentList}
+
+Generate a comprehensive, detailed IMPLEMENTATION PLAN in Markdown format. The plan should be immediately actionable and cover every aspect of setting up these agents properly. Structure the plan with these numbered sections:
+
+### 1. Define a Clear Purpose and Success Criteria
+- Write a mission statement for this workforce
+- Define what success looks like with measurable outcomes
+
+### 2. Introduce Essential Tools
+- For each agent, list the specific tools they need (search, APIs, databases, memory, templates, etc.)
+- Note which tools are available on the recommended platform vs need to be built/integrated
+
+### 3. Add Domain-Specific System Instructions
+- Audience & tone guidance tailored to the user's business context
+- Brand alignment rules (what to emphasize, what to avoid)
+- Key domain knowledge the agents need
+
+### 4. Create Clear Output Structures
+- Define standard response modes/formats for each agent
+- Specify structured output templates (e.g., numbered lists, categorized sections, step-by-step formats)
+- Include examples of ideal outputs
+
+### 5. Handle Ambiguity and Avoid Infinite Loops
+- Rules for when intent is unclear
+- Fallback behaviors and default actions
+- Anti-loop safeguards
+
+### 6. Safety & Scope Guardrails
+- What the agents must NOT do
+- Escalation rules for edge cases
+- Compliance and ethical boundaries relevant to the domain
+
+### 7. Personalization Logic
+- How agents should adapt to user preferences
+- Questions to ask for personalization
+- Rules for adjusting behavior based on context
+
+### 8. Memory and Continuity
+- What to store between sessions
+- How to use stored context for follow-ups
+- Fallback if memory is unavailable
+
+### 9. Content Variety and Anti-Repetition
+- Rules to keep outputs fresh and non-repetitive
+- Category rotation strategies
+- Progressive depth for recurring themes
+
+### 10. Quality Self-Check Before Responding
+- Checklist agents should mentally run before finalizing outputs
+- Quality criteria specific to the domain
+
+### 11. UX/Formatting Guidelines
+- How to format outputs for best readability
+- Copy-paste friendly structures
+- Layout rules for multi-part responses
+
+Make each section specific to the user's actual goal and agents, not generic. Include concrete examples, sample configurations, and platform-specific guidance where possible. The plan should be thorough enough that someone could follow it step-by-step to build and configure every agent.`;
+
+      const completion = await openai.chat.completions.create({
+        model: "gpt-5.1",
+        messages: [{ role: "user", content: prompt }],
+      });
+
+      const plan = completion.choices[0].message.content || "Failed to generate plan.";
+
+      res.json({ plan });
+    } catch (err) {
+      console.error("Implementation plan generation failed:", err);
+      res.status(500).json({ message: "Failed to generate implementation plan" });
+    }
+  });
+
   // --- Knowledge Routes ---
   app.get(api.knowledge.list.path, async (req, res) => {
     const entries = await storage.getKnowledgeEntries();

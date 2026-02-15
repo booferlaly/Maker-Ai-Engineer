@@ -154,6 +154,21 @@ export function useQuickFix() {
   });
 }
 
+// --- Implementation Plan Hook ---
+
+export type ImplementationPlanResult = {
+  plan: string;
+};
+
+export function useImplementationPlan() {
+  return useMutation({
+    mutationFn: async (data: { goalId: number; description: string; analysis: string; recommendedAgents: any }) => {
+      const res = await apiRequest('POST', '/api/goals/implementation-plan', data);
+      return await res.json() as ImplementationPlanResult;
+    },
+  });
+}
+
 // --- Recommendations Hook ---
 
 export type Recommendation = {

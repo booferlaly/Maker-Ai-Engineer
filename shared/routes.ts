@@ -137,6 +137,21 @@ export const api = {
       },
     },
   },
+  implementationPlan: {
+    method: 'POST' as const,
+    path: '/api/goals/implementation-plan' as const,
+    input: z.object({
+      goalId: z.number(),
+      description: z.string(),
+      analysis: z.string(),
+      recommendedAgents: z.any(),
+    }),
+    responses: {
+      200: z.object({
+        plan: z.string(),
+      }),
+    },
+  },
   agents: {
     list: {
       method: 'GET' as const,
