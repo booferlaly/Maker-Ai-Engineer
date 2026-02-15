@@ -7,8 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
-import { useState } from "react";
-import { Plus, Trash2, Pencil, BookOpen, Building2, Target, Users, Loader2, Save, X, Brain } from "lucide-react";
+import { useState, useRef, useEffect } from "react";
+import { Plus, Trash2, Pencil, BookOpen, Building2, Target, Users, Loader2, Save, X, Brain, Send, Sparkles } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
@@ -38,6 +38,8 @@ export default function KnowledgePage() {
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [category, setCategory] = useState("general");
+  const [chatMessage, setChatMessage] = useState("");
+  const chatInputRef = useRef<HTMLTextAreaElement>(null);
 
   const { data: entries, isLoading } = useQuery<KnowledgeEntry[]>({
     queryKey: ['/api/knowledge'],
@@ -86,6 +88,25 @@ export default function KnowledgePage() {
     },
   });
 
+  const smartAddMutation = useMutation({
+    mutationFn: async (message: string) => {
+      const res = await apiRequest('POST', '/api/knowledge/smart-add', { message });
+      return await res.json() as KnowledgeEntry;
+    },
+    onSuccess: (entry) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/knowledge'] });
+      setChatMessage("");
+      const catInfo = getCategoryInfo(entry.category);
+      toast({
+        title: `Added to ${catInfo.label}`,
+        description: `"${entry.title}" has been created and categorized automatically.`,
+      });
+    },
+    onError: (err: Error) => {
+      toast({ title: "Failed to process", description: err.message, variant: "destructive" });
+    },
+  });
+
   const resetForm = () => {
     setIsAdding(false);
     setEditingId(null);
@@ -111,6 +132,18 @@ export default function KnowledgePage() {
     }
   };
 
+  const handleSmartAdd = () => {
+    if (!chatMessage.trim() || smartAddMutation.isPending) return;
+    smartAddMutation.mutate(chatMessage.trim());
+  };
+
+  const handleChatKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSmartAdd();
+    }
+  };
+
   const isSaving = createMutation.isPending || updateMutation.isPending;
 
   const getCategoryInfo = (cat: string) => CATEGORIES.find(c => c.value === cat) || CATEGORIES[4];
@@ -127,12 +160,57 @@ export default function KnowledgePage() {
           </p>
         </div>
         {!isAdding && editingId === null && (
-          <Button data-testid="button-add-entry" onClick={() => setIsAdding(true)}>
+          <Button data-testid="button-add-entry" onClick={() => setIsAdding(true)} variant="outline">
             <Plus className="w-4 h-4 mr-2" />
-            Add Knowledge
+            Add Manually
           </Button>
         )}
       </div>
+
+      <Card className="mb-8 border-primary/20">
+        <CardContent className="pt-6 pb-4">
+          <div className="flex items-center gap-2 mb-3">
+            <Sparkles className="w-4 h-4 text-primary" />
+            <span className="text-sm font-medium">Quick Add</span>
+            <span className="text-xs text-muted-foreground">- Just describe it and Maker will organize it for you</span>
+          </div>
+          <div className="flex gap-3">
+            <Textarea
+              ref={chatInputRef}
+              data-testid="input-smart-add"
+              value={chatMessage}
+              onChange={(e) => setChatMessage(e.target.value)}
+              onKeyDown={handleChatKeyDown}
+              placeholder='e.g. "Our target audience is women aged 25-45 interested in self-improvement and journaling" or "Our brand voice should be warm, encouraging, and non-judgmental"'
+              className="min-h-[60px] max-h-[120px] resize-none flex-1"
+              disabled={smartAddMutation.isPending}
+            />
+            <Button
+              data-testid="button-smart-add"
+              onClick={handleSmartAdd}
+              disabled={!chatMessage.trim() || smartAddMutation.isPending}
+              size="icon"
+              className="shrink-0 self-end"
+            >
+              {smartAddMutation.isPending ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Send className="w-4 h-4" />
+              )}
+            </Button>
+          </div>
+          {smartAddMutation.isPending && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              className="flex items-center gap-2 mt-3 text-xs text-muted-foreground"
+            >
+              <Loader2 className="w-3 h-3 animate-spin" />
+              Processing and categorizing your knowledge...
+            </motion.div>
+          )}
+        </CardContent>
+      </Card>
 
       <AnimatePresence>
         {(isAdding || editingId !== null) && (
@@ -214,7 +292,7 @@ export default function KnowledgePage() {
       {isLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {[1, 2, 3, 4].map(i => (
-            <div key={i} className="h-40 bg-secondary/30 rounded-xl animate-pulse" />
+            <div key={i} className="h-40 bg-secondary/30 rounded-md animate-pulse" />
           ))}
         </div>
       ) : entries && entries.length > 0 ? (
@@ -239,7 +317,7 @@ export default function KnowledgePage() {
                   <CardHeader className="pb-3">
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-3 min-w-0 flex-1">
-                        <div className={cn("p-2 rounded-lg shrink-0", categoryColors[entry.category] || categoryColors.general)}>
+                        <div className={cn("p-2 rounded-md shrink-0", categoryColors[entry.category] || categoryColors.general)}>
                           <CatIcon className="w-4 h-4" />
                         </div>
                         <div className="min-w-0">
@@ -281,13 +359,13 @@ export default function KnowledgePage() {
           })}
         </div>
       ) : (
-        <div className="flex flex-col items-center justify-center p-16 border-2 border-dashed border-border rounded-2xl bg-secondary/5">
+        <div className="flex flex-col items-center justify-center p-16 border-2 border-dashed border-border rounded-md bg-secondary/5">
           <div className="w-16 h-16 bg-secondary rounded-full flex items-center justify-center mb-4">
             <Brain className="w-8 h-8 text-muted-foreground" />
           </div>
           <h3 data-testid="text-empty-state" className="text-lg font-medium mb-2">No knowledge entries yet</h3>
           <p className="text-muted-foreground text-center max-w-md mb-6">
-            Add information about your business, brand, audience, and goals so Maker can provide better, more personalized AI recommendations.
+            Use the Quick Add box above to describe your business in plain language, or click "Add Manually" for more control.
           </p>
           <Button data-testid="button-add-first-entry" onClick={() => setIsAdding(true)}>
             <Plus className="w-4 h-4 mr-2" /> Add Your First Entry

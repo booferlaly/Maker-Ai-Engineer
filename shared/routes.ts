@@ -136,6 +136,14 @@ export const api = {
         200: z.object({ success: z.boolean() }),
       },
     },
+    smartAdd: {
+      method: 'POST' as const,
+      path: '/api/knowledge/smart-add' as const,
+      input: z.object({ message: z.string().min(1) }),
+      responses: {
+        200: z.custom<typeof knowledgeEntries.$inferSelect>(),
+      },
+    },
   },
   implementationPlan: {
     method: 'POST' as const,

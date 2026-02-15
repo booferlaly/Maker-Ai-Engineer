@@ -432,6 +432,61 @@ Make each section specific to the user's actual goal and agents, not generic. In
     }
   });
 
+  app.post(api.knowledge.smartAdd.path, async (req, res) => {
+    try {
+      const { message } = api.knowledge.smartAdd.input.parse(req.body);
+
+      const knowledgeCtx = await getKnowledgeContext();
+      const prompt = `You are "Maker", an AI assistant that organizes business knowledge.
+
+The user typed this message to describe something about their business:
+"${message}"
+${knowledgeCtx ? `\nExisting knowledge context for reference (avoid duplicating):${knowledgeCtx}` : ''}
+
+Parse this into a structured knowledge entry. Choose the most appropriate category from:
+- "business" — Company overview, what the business does, products/services
+- "goals" — Business goals, strategy, objectives, KPIs
+- "audience" — Target customers, demographics, user personas
+- "brand" — Brand voice, tone, values, visual identity, messaging guidelines
+- "general" — Anything else that doesn't fit the above
+
+Create a concise, descriptive title and well-organized content. The content should capture all the key information from the user's message in a clear, structured way. If the message mentions multiple distinct topics, focus on the primary one.
+
+Return JSON:
+{
+  "title": "Short descriptive title (3-8 words)",
+  "content": "Well-organized content capturing the key information",
+  "category": "business|goals|audience|brand|general"
+}`;
+
+      const completion = await openai.chat.completions.create({
+        model: "gpt-4.1-mini",
+        messages: [{ role: "user", content: prompt }],
+        response_format: { type: "json_object" },
+      });
+
+      const result = JSON.parse(completion.choices[0].message.content || "{}");
+
+      if (!result.title || !result.content || !result.category) {
+        return res.status(500).json({ message: "AI failed to parse the knowledge entry" });
+      }
+
+      const validCategories = ["business", "goals", "audience", "brand", "general"];
+      const cat = validCategories.includes(result.category) ? result.category : "general";
+
+      const entry = await storage.createKnowledgeEntry({
+        title: result.title,
+        content: result.content,
+        category: cat,
+      });
+
+      res.json(entry);
+    } catch (err) {
+      console.error("Smart add knowledge failed:", err);
+      res.status(500).json({ message: "Failed to add knowledge" });
+    }
+  });
+
   app.delete('/api/knowledge/:id', async (req, res) => {
     try {
       const id = parseInt(req.params.id);
