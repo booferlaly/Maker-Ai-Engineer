@@ -383,6 +383,27 @@ Generate a comprehensive, detailed IMPLEMENTATION PLAN in Markdown format. The p
 - Copy-paste friendly structures
 - Layout rules for multi-part responses
 
+### 12. Master Prompts (Ready to Paste)
+For EACH recommended agent, generate a complete, self-contained system prompt that can be directly pasted into Relevance AI or MindPal to create the agent. Each master prompt should:
+- Start with a clear role definition and mission statement
+- Include all domain instructions, tone/voice guidelines, and brand rules from the sections above
+- Embed the output format rules and structured templates
+- Include the safety guardrails, scope limitations, and escalation rules
+- Include personalization logic and memory instructions
+- Include the quality self-check and anti-repetition rules
+- Be formatted as a single block of text inside a markdown code block (using triple backticks) so it's easy to copy
+- Label each prompt clearly with the agent name and which platform it's for
+
+Format each master prompt like this:
+
+**Agent: [Agent Name]** — Platform: [Relevance AI / MindPal / Either]
+
+\`\`\`
+[Full system prompt here, ready to paste]
+\`\`\`
+
+The master prompts should be production-ready — comprehensive enough that someone can paste them directly into the platform's "System Prompt" or "Instructions" field and have a working, well-configured agent immediately.
+
 Make each section specific to the user's actual goal and agents, not generic. Include concrete examples, sample configurations, and platform-specific guidance where possible. The plan should be thorough enough that someone could follow it step-by-step to build and configure every agent.`;
 
       const completion = await openai.chat.completions.create({

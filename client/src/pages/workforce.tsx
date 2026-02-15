@@ -35,88 +35,156 @@ function InlineFormattedText({ text }: { text: string }) {
   return <p className="text-muted-foreground">{parts}</p>;
 }
 
+function CodeBlock({ code }: { code: string }) {
+  const [blockCopied, setBlockCopied] = useState(false);
+
+  const handleCopy = () => {
+    navigator.clipboard.writeText(code);
+    setBlockCopied(true);
+    setTimeout(() => setBlockCopied(false), 2000);
+  };
+
+  return (
+    <div className="relative group my-4">
+      <div className="flex items-center justify-between bg-secondary/80 rounded-t-md px-4 py-2 border border-b-0 border-border">
+        <span className="text-xs text-muted-foreground font-mono">System Prompt</span>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={handleCopy}
+          data-testid="button-copy-prompt"
+        >
+          {blockCopied ? (
+            <><Check className="w-3 h-3 mr-1.5" /> Copied</>
+          ) : (
+            <><Copy className="w-3 h-3 mr-1.5" /> Copy Prompt</>
+          )}
+        </Button>
+      </div>
+      <pre className="bg-secondary/40 border border-border rounded-b-md p-4 overflow-x-auto text-xs font-mono text-foreground/90 whitespace-pre-wrap break-words leading-relaxed max-h-[400px] overflow-y-auto">
+        {code}
+      </pre>
+    </div>
+  );
+}
+
 function MarkdownRenderer({ content }: { content: string }) {
   const lines = content.split('\n');
+  const elements: JSX.Element[] = [];
+  let i = 0;
+
+  while (i < lines.length) {
+    const line = lines[i];
+    const trimmed = line.trim();
+
+    if (trimmed.startsWith('```')) {
+      const codeLines: string[] = [];
+      i++;
+      while (i < lines.length && !lines[i].trim().startsWith('```')) {
+        codeLines.push(lines[i]);
+        i++;
+      }
+      if (i < lines.length) i++;
+      if (codeLines.length > 0) {
+        elements.push(<CodeBlock key={`code-${i}`} code={codeLines.join('\n')} />);
+      }
+      continue;
+    }
+
+    if (!trimmed) {
+      elements.push(<div key={i} className="h-2" />);
+      i++;
+      continue;
+    }
+
+    if (trimmed.startsWith('### ')) {
+      elements.push(
+        <h3 key={i} className="text-lg font-bold text-foreground mt-6 mb-2 flex items-center gap-2">
+          <div className="w-1.5 h-1.5 rounded-full bg-primary" />
+          {trimmed.replace('### ', '')}
+        </h3>
+      );
+      i++;
+      continue;
+    }
+    if (trimmed.startsWith('## ')) {
+      elements.push(
+        <h2 key={i} className="text-xl font-bold text-foreground mt-8 mb-3">
+          {trimmed.replace('## ', '')}
+        </h2>
+      );
+      i++;
+      continue;
+    }
+    if (trimmed.startsWith('# ')) {
+      elements.push(
+        <h1 key={i} className="text-2xl font-bold text-foreground mt-8 mb-4">
+          {trimmed.replace('# ', '')}
+        </h1>
+      );
+      i++;
+      continue;
+    }
+
+    if (trimmed.startsWith('- **') || trimmed.startsWith('* **')) {
+      const match = trimmed.match(/^[-*]\s+\*\*(.+?)\*\*[:\s]*(.*)/);
+      if (match) {
+        elements.push(
+          <div key={i} className="flex gap-2 pl-4">
+            <span className="text-muted-foreground mt-1.5 shrink-0">&#8226;</span>
+            <span>
+              <strong className="text-foreground">{match[1]}</strong>
+              {match[2] && <span className="text-muted-foreground">: {match[2]}</span>}
+            </span>
+          </div>
+        );
+        i++;
+        continue;
+      }
+    }
+
+    if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
+      elements.push(
+        <div key={i} className="flex gap-2 pl-4">
+          <span className="text-muted-foreground mt-1.5 shrink-0">&#8226;</span>
+          <span className="text-muted-foreground">{trimmed.replace(/^[-*]\s+/, '')}</span>
+        </div>
+      );
+      i++;
+      continue;
+    }
+
+    if (/^\d+\.\s/.test(trimmed)) {
+      const num = trimmed.match(/^(\d+)\.\s+(.*)/);
+      if (num) {
+        elements.push(
+          <div key={i} className="flex gap-2 pl-4">
+            <span className="text-primary font-mono font-bold shrink-0">{num[1]}.</span>
+            <span className="text-muted-foreground">{num[2]}</span>
+          </div>
+        );
+        i++;
+        continue;
+      }
+    }
+
+    if (trimmed.startsWith('> ')) {
+      elements.push(
+        <blockquote key={i} className="border-l-2 border-primary/40 pl-4 italic text-muted-foreground/80 my-2">
+          {trimmed.replace('> ', '')}
+        </blockquote>
+      );
+      i++;
+      continue;
+    }
+
+    elements.push(<InlineFormattedText key={i} text={trimmed} />);
+    i++;
+  }
 
   return (
     <div className="space-y-3 text-sm leading-relaxed" data-testid="text-plan-content">
-      {lines.map((line, i) => {
-        const trimmed = line.trim();
-        if (!trimmed) return <div key={i} className="h-2" />;
-
-        if (trimmed.startsWith('### ')) {
-          return (
-            <h3 key={i} className="text-lg font-bold text-foreground mt-6 mb-2 flex items-center gap-2">
-              <div className="w-1.5 h-1.5 rounded-full bg-primary" />
-              {trimmed.replace('### ', '')}
-            </h3>
-          );
-        }
-        if (trimmed.startsWith('## ')) {
-          return (
-            <h2 key={i} className="text-xl font-bold text-foreground mt-8 mb-3">
-              {trimmed.replace('## ', '')}
-            </h2>
-          );
-        }
-        if (trimmed.startsWith('# ')) {
-          return (
-            <h1 key={i} className="text-2xl font-bold text-foreground mt-8 mb-4">
-              {trimmed.replace('# ', '')}
-            </h1>
-          );
-        }
-
-        if (trimmed.startsWith('- **') || trimmed.startsWith('* **')) {
-          const match = trimmed.match(/^[-*]\s+\*\*(.+?)\*\*[:\s]*(.*)/);
-          if (match) {
-            return (
-              <div key={i} className="flex gap-2 pl-4">
-                <span className="text-muted-foreground mt-1.5 shrink-0">&#8226;</span>
-                <span>
-                  <strong className="text-foreground">{match[1]}</strong>
-                  {match[2] && <span className="text-muted-foreground">: {match[2]}</span>}
-                </span>
-              </div>
-            );
-          }
-        }
-
-        if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
-          return (
-            <div key={i} className="flex gap-2 pl-4">
-              <span className="text-muted-foreground mt-1.5 shrink-0">&#8226;</span>
-              <span className="text-muted-foreground">{trimmed.replace(/^[-*]\s+/, '')}</span>
-            </div>
-          );
-        }
-
-        if (/^\d+\.\s/.test(trimmed)) {
-          const num = trimmed.match(/^(\d+)\.\s+(.*)/);
-          if (num) {
-            return (
-              <div key={i} className="flex gap-2 pl-4">
-                <span className="text-primary font-mono font-bold shrink-0">{num[1]}.</span>
-                <span className="text-muted-foreground">{num[2]}</span>
-              </div>
-            );
-          }
-        }
-
-        if (trimmed.startsWith('> ')) {
-          return (
-            <blockquote key={i} className="border-l-2 border-primary/40 pl-4 italic text-muted-foreground/80 my-2">
-              {trimmed.replace('> ', '')}
-            </blockquote>
-          );
-        }
-
-        if (trimmed.startsWith('```')) {
-          return null;
-        }
-
-        return <InlineFormattedText key={i} text={trimmed} />;
-      })}
+      {elements}
     </div>
   );
 }
